@@ -179,6 +179,7 @@
   .nc-td-gen { background: #fff2cc; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #f2dc9b; font-variant-numeric: tabular-nums; }
   .nc-cell-new { background: #fef08a !important; color: #854d0e !important; font-weight: 700; }
   .nc-cell-fail { background: #fecaca !important; color: #991b1b !important; font-weight: 700; }
+  .nc-cell-not-enrolled { background: #60a5fa !important; color: #0f172a !important; font-weight: 700; border-right: 1px solid #3b82f6 !important; border-bottom: 1px solid #3b82f6 !important; }
   .nc-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 11px; font-weight: 600; color: #334155; }
   .nc-legend-dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
   .nc-name-cell { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1791,17 +1792,19 @@
       }
 
       var tbody = '<tbody>' + rows.map(function (r) {
+        var c2NotEnr = Boolean(r.cat2NotEnrolled);
+        var c3NotEnr = Boolean(r.cat3NotEnrolled);
         var tds1 = (r.cat1 || []).map(function (q) {
           var cls = 'nc-td-c1' + (highlight && q.isNew ? ' nc-cell-new' : (highlight && q.isFail ? ' nc-cell-fail' : ''));
           return '<td class="' + cls + '">' + fmtMatrixScore(q.score) + '</td>';
         }).join('');
         var tds2 = (r.cat2 || []).map(function (q) {
-          var cls = 'nc-td-c2' + (highlight && q.isNew ? ' nc-cell-new' : (highlight && q.isFail ? ' nc-cell-fail' : ''));
-          return '<td class="' + cls + '">' + fmtMatrixScore(q.score) + '</td>';
+          var cls = 'nc-td-c2' + (c2NotEnr ? ' nc-cell-not-enrolled' : (highlight && q.isNew ? ' nc-cell-new' : (highlight && q.isFail ? ' nc-cell-fail' : '')));
+          return '<td class="' + cls + '"' + (c2NotEnr ? ' title="No inscrito en el módulo"' : '') + '>' + fmtMatrixScore(q.score) + '</td>';
         }).join('');
         var tds3 = (r.cat3 || []).map(function (q) {
-          var cls = 'nc-td-c3' + (highlight && q.isNew ? ' nc-cell-new' : (highlight && q.isFail ? ' nc-cell-fail' : ''));
-          return '<td class="' + cls + '">' + fmtMatrixScore(q.score) + '</td>';
+          var cls = 'nc-td-c3' + (c3NotEnr ? ' nc-cell-not-enrolled' : (highlight && q.isNew ? ' nc-cell-new' : (highlight && q.isFail ? ' nc-cell-fail' : '')));
+          return '<td class="' + cls + '"' + (c3NotEnr ? ' title="No inscrito en el módulo"' : '') + '>' + fmtMatrixScore(q.score) + '</td>';
         }).join('');
         var markHtml = isRowCourseApproved(r)
           ? '<span class="nc-approved-mark" title="Curso aprobado: todas las notas ≥ 8 pts en las 3 categorías y ninguna reprobada" aria-label="Curso aprobado">✓</span>'
@@ -2374,6 +2377,7 @@
                   '<span><span class="nc-legend-dot" style="background:#0070c0"></span>Cat. 2 (N_CI1–CI6)</span>' +
                   '<span><span class="nc-legend-dot" style="background:#548235"></span>Cat. 3 (N_CII1–CII6)</span>' +
                   '<span><span class="nc-legend-dot" style="background:#e6a800"></span>General</span>' +
+                  '<span><span class="nc-legend-dot" style="background:#60a5fa;border:1px solid #2563eb"></span>No inscrito en el módulo</span>' +
                   '<span class="nc-approved-legend"><span class="nc-approved-mark">✓</span>Curso aprobado (≥ 8 pts)</span>' +
                   '<span id="gradesTotalCount" style="color:#64748b">' + res.total + ' residente(s)</span>' +
                 '</div>' +
@@ -5354,12 +5358,14 @@
             return;
           }
           function pills(list, bgHead, bgBody, textAccent) {
+            var notEnr = Boolean(list.notEnrolled);
+            var badge = notEnr ? '<span style="background:#60a5fa;color:#0f172a;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700">No inscrito en el módulo</span>' : '';
             return '<div class="nc-mob-cat-card" style="background:' + bgBody + ';border:1px solid rgba(0,0,0,0.06)">' +
-              '<div class="nc-mob-cat-head" style="background:' + bgHead + '">' + list.title + '</div>' +
+              '<div class="nc-mob-cat-head" style="background:' + bgHead + ';display:flex;align-items:center;justify-content:space-between;gap:8px"><span>' + list.title + '</span>' + badge + '</div>' +
               '<div class="nc-mob-cat-grid">' +
               list.items.map(function (q) {
-                return '<div class="nc-mob-cat-pill">' +
-                  '<div style="font-size:11px;font-weight:700;color:' + textAccent + '">' + esc(q.label) + '</div>' +
+                return '<div class="nc-mob-cat-pill" style="' + (notEnr ? 'background:#60a5fa;border:1px solid #3b82f6' : '') + '">' +
+                  '<div style="font-size:11px;font-weight:700;color:' + (notEnr ? '#0f172a' : textAccent) + '">' + esc(q.label) + '</div>' +
                   '<div style="font-size:16px;font-weight:700;color:#0f172a;margin-top:2px">' + fmtMatrixScore(q.score) + '</div>' +
                 '</div>';
               }).join('') +
@@ -5375,13 +5381,14 @@
                   '<span><span class="nc-legend-dot" style="background:#0070c0"></span>Cat. 2 (N_CI1–CI6)</span>' +
                   '<span><span class="nc-legend-dot" style="background:#548235"></span>Cat. 3 (N_CII1–CII6)</span>' +
                   '<span><span class="nc-legend-dot" style="background:#e6a800"></span>General</span>' +
+                  '<span><span class="nc-legend-dot" style="background:#60a5fa;border:1px solid #2563eb"></span>No inscrito en el módulo</span>' +
                   '<span class="nc-approved-legend"><span class="nc-approved-mark">✓</span>Curso aprobado</span>' +
                 '</div>' +
                 buildMatrixRowsHtml([row], false) +
               '</div>' +
               pills({ title: 'Categoría 1 · Básico (N_B1 – N_B3)', items: row.cat1 }, '#c65911', '#fce4d6', '#9a440b') +
-              pills({ title: 'Categoría 2 · Clínico I (N_CI1 – N_CI6)', items: row.cat2 }, '#0070c0', '#ddebf7', '#005a9e') +
-              pills({ title: 'Categoría 3 · Clínico II (N_CII1 – N_CII6)', items: row.cat3 }, '#548235', '#e2efda', '#3f6426') +
+              pills({ title: 'Categoría 2 · Clínico I (N_CI1 – N_CI6)', items: row.cat2, notEnrolled: row.cat2NotEnrolled }, '#0070c0', '#ddebf7', '#005a9e') +
+              pills({ title: 'Categoría 3 · Clínico II (N_CII1 – N_CII6)', items: row.cat3, notEnrolled: row.cat3NotEnrolled }, '#548235', '#e2efda', '#3f6426') +
               '<div class="nc-mob-cat-card" style="background:#fff2cc;border:1px solid #f2dc9b">' +
                 '<div class="nc-mob-cat-head" style="background:#e6a800">Total General Acumulado</div>' +
                 '<div style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px">' +
